@@ -1,12 +1,12 @@
 package com.bajaj_submission.Bajaj_Finserv_Submission.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -14,6 +14,7 @@ import java.util.Map;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class BfhlResponse {
 
     @JsonProperty("is_success")
@@ -23,10 +24,10 @@ public class BfhlResponse {
     private String requestId;
 
     @JsonProperty("odd_numbers")
-    private List<BigDecimal> oddNumbers;
+    private List<String> oddNumbers;
 
     @JsonProperty("even_numbers")
-    private List<BigDecimal> evenNumbers;
+    private List<String> evenNumbers;
 
     @JsonProperty("alphabets")
     private List<String> alphabets;
@@ -35,13 +36,13 @@ public class BfhlResponse {
     private List<String> specialCharacters;
 
     @JsonProperty("sum")
-    private BigDecimal sum;
+    private String sum;
 
     @JsonProperty("largest_number")
-    private BigDecimal largestNumber;
+    private String largestNumber;
 
     @JsonProperty("smallest_number")
-    private BigDecimal smallestNumber;
+    private String smallestNumber;
 
     @JsonProperty("alphabet_count")
     private int alphabetCount;
@@ -62,10 +63,13 @@ public class BfhlResponse {
     private int uniqueElementCount;
 
     @JsonProperty("sorted_numbers")
-    private List<BigDecimal> sortedNumbers;
+    private List<String> sortedNumbers;
 
     @JsonProperty("vowel_count")
     private int vowelCount;
+
+    @JsonProperty("consonant_count")
+    private Integer consonantCount;
 
     @JsonProperty("longest_alphabetic_value")
     private String longestAlphabeticValue;

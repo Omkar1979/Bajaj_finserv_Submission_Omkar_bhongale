@@ -25,7 +25,6 @@ import java.util.stream.Collectors;
 @Service
 public class BfhlServiceImpl implements BfhlService {
 
-    private static final Pattern NUMBER_PATTERN = Pattern.compile("-?\\d+(?:\\.\\d+)?");
     private static final Pattern LETTER_PATTERN = Pattern.compile("[a-zA-Z]+");
     private static final Pattern SPECIAL_PATTERN = Pattern.compile("[^a-zA-Z0-9]+");
     private static final Set<Character> VOWELS = Set.of('a', 'e', 'i', 'o', 'u');
@@ -44,9 +43,9 @@ public class BfhlServiceImpl implements BfhlService {
 
         int invalidElementsIgnored = totalElementsReceived - validElements.size();
         boolean containsDuplicates = validElements.size() != new HashSet<>(validElements).size();
+        int validElementsProcessed = validElements.size();
 
         LinkedHashSet<String> uniqueElements = new LinkedHashSet<>(validElements);
-        int validElementsProcessed = uniqueElements.size();
 
         List<BigDecimal> allNumbers = new ArrayList<>();
         List<String> alphabets = new ArrayList<>();
@@ -80,6 +79,7 @@ public class BfhlServiceImpl implements BfhlService {
 
         Map<String, Integer> alphabetFrequency = buildAlphabetFrequency(alphabets);
         int vowelCount = countVowels(alphabets);
+        int consonantCount = countConsonants(alphabets);
         String longestAlphabeticValue = findLongestAlphabeticValue(alphabets);
         String shortestAlphabeticValue = findShortestAlphabeticValue(alphabets);
 
@@ -89,24 +89,25 @@ public class BfhlServiceImpl implements BfhlService {
         return BfhlResponse.builder()
                 .success(true)
                 .requestId(requestId)
-                .oddNumbers(oddNumbers)
-                .evenNumbers(evenNumbers)
+                .oddNumbers(toPlainStringList(oddNumbers))
+                .evenNumbers(toPlainStringList(evenNumbers))
                 .alphabets(alphabets)
                 .specialCharacters(specialCharacters)
-                .sum(sum)
-                .largestNumber(largestNumber)
-                .smallestNumber(smallestNumber)
+                .sum(formatNumber(sum))
+                .largestNumber(largestNumber != null ? formatNumber(largestNumber) : null)
+                .smallestNumber(smallestNumber != null ? formatNumber(smallestNumber) : null)
                 .alphabetCount(alphabets.size())
                 .numberCount(allNumbers.size())
                 .specialCharacterCount(specialCharacters.size())
                 .containsDuplicates(containsDuplicates)
                 .processingTimeMs(processingTimeMs)
                 .uniqueElementCount(uniqueElements.size())
-                .sortedNumbers(sortedNumbers)
+                .sortedNumbers(toPlainStringList(sortedNumbers))
                 .vowelCount(vowelCount)
+                .consonantCount(consonantCount > 0 ? consonantCount : null)
                 .longestAlphabeticValue(longestAlphabeticValue)
                 .shortestAlphabeticValue(shortestAlphabeticValue)
-                .alphabetFrequency(alphabetFrequency)
+                .alphabetFrequency(alphabetFrequency.isEmpty() ? null : alphabetFrequency)
                 .summary(SummaryDto.builder()
                         .totalElementsReceived(totalElementsReceived)
                         .validElementsProcessed(validElementsProcessed)
@@ -124,11 +125,11 @@ public class BfhlServiceImpl implements BfhlService {
         if (isPureNumeric(element)) {
             numbers.add(new BigDecimal(element));
         } else if (isPureAlphabetic(element)) {
-            alphabets.add(element);
+            alphabets.add(element.toUpperCase());
         } else if (isPureSpecial(element)) {
             specialCharacters.add(element);
         } else {
-            extractFromMixedElement(element, numbers, alphabets, specialCharacters);
+            extractFromMixedElement(element, alphabets, specialCharacters);
         }
     }
 
@@ -149,16 +150,14 @@ public class BfhlServiceImpl implements BfhlService {
         return true;
     }
 
-    private void extractFromMixedElement(String element, List<BigDecimal> numbers,
-                                         List<String> alphabets, List<String> specialCharacters) {
-        Matcher numberMatcher = NUMBER_PATTERN.matcher(element);
-        while (numberMatcher.find()) {
-            numbers.add(new BigDecimal(numberMatcher.group()));
-        }
-
+    private void extractFromMixedElement(String element, List<String> alphabets,
+                                         List<String> specialCharacters) {
         Matcher letterMatcher = LETTER_PATTERN.matcher(element);
         while (letterMatcher.find()) {
-            alphabets.add(letterMatcher.group());
+            String letterRun = letterMatcher.group();
+            for (char character : letterRun.toCharArray()) {
+                alphabets.add(String.valueOf(Character.toUpperCase(character)));
+            }
         }
 
         Matcher specialMatcher = SPECIAL_PATTERN.matcher(element);
@@ -179,6 +178,16 @@ public class BfhlServiceImpl implements BfhlService {
         return value.toBigInteger().mod(BigInteger.TWO).equals(BigInteger.ZERO);
     }
 
+    private List<String> toPlainStringList(List<BigDecimal> values) {
+        return values.stream()
+                .map(this::formatNumber)
+                .collect(Collectors.toList());
+    }
+
+    private String formatNumber(BigDecimal value) {
+        return value.stripTrailingZeros().toPlainString();
+    }
+
     private Map<String, Integer> buildAlphabetFrequency(List<String> alphabets) {
         Map<String, Integer> frequency = new LinkedHashMap<>();
         for (String alphabet : alphabets) {
@@ -196,7 +205,19 @@ public class BfhlServiceImpl implements BfhlService {
         int count = 0;
         for (String alphabet : alphabets) {
             for (char character : alphabet.toCharArray()) {
-                if (VOWELS.contains(Character.toLowerCase(character))) {
+                if (Character.isLetter(character) && VOWELS.contains(Character.toLowerCase(character))) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    private int countConsonants(List<String> alphabets) {
+        int count = 0;
+        for (String alphabet : alphabets) {
+            for (char character : alphabet.toCharArray()) {
+                if (Character.isLetter(character) && !VOWELS.contains(Character.toLowerCase(character))) {
                     count++;
                 }
             }
